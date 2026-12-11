@@ -561,22 +561,20 @@ function pad(el,onDone){let v='',busy=false;el.classList.add('pad');el.innerHTML
 
 /* ---------- gate ---------- */
 const gate=$('#gate'),gc=$('#gc');let gatePad=null,fails=0,lockUntil=0;
-const needSetup=()=>PROFILES.some(p=>!S.profiles[p.id].pin);
 function swap(html){gc.innerHTML=html;if(reduce)return;[...gc.children].forEach((el,i)=>{if(el.classList.contains('who'))return;el.animate([{opacity:0,transform:'translateY(20px)',filter:'blur(6px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:800,delay:i*80,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'})})}
 function setGatePad(p){gatePad=activePad=p}
-function showGate(){me=null;view.id=null;try{sessionStorage.removeItem(SK)}catch(e){}closeDlg();document.body.classList.add('locked');$('main').inert=true;gate.classList.remove('hide');$('#grid').innerHTML='';resetForm();needSetup()?setupStep(0,null):picker()}
-function setupStep(i,first){const p=PROFILES[i];
- if(!p){setGatePad(null);bells();boom(innerWidth/2,innerHeight/2,140);swap(`<p class="kick">C'est prêt !</p><h2 class="big">Les codes sont enregistrés</h2><p class="gsub">Chacun peut maintenant ouvrir sa liste avec son code.</p><button class="btn pri" id="gGo">Choisir mon profil</button>`);$('#gGo').onclick=picker;return}
- swap(`<p class="kick">${i===0&&!first?'Bienvenue ! Choisissons un code secret pour chaque profil':'Premier lancement · profil '+(i+1)+' sur 3'}</p><div class="steps">${PROFILES.map((q,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>${av(p)}<h2>${first?'Confirme le code de ':'Code secret de '}${p.name}</h2><p class="gsub" id="gs">${first?'Tape-le une deuxième fois.':'4 chiffres faciles à retenir, et à garder pour soi.'}</p><div id="pad"></div>${first?'<button class="link" id="gBack">Recommencer ce code</button>':''}`);
- setGatePad(pad($('#pad'),async v=>{if(!first)return setupStep(i,v);if(v!==first){gatePad.error();$('#gs').textContent='Les deux codes ne sont pas pareils, on recommence.';setTimeout(()=>setupStep(i,null),1100);return}gatePad.ok();S.profiles[p.id].pin=await hash(p.id,v);save();setTimeout(()=>setupStep(i+1,null),450)}));
- const b=$('#gBack');if(b)b.onclick=()=>setupStep(i,null)}
-function picker(){setGatePad(null);swap(`<p class="kick">Noël ${yr}</p><h2 class="big">Qui es-tu ?</h2><div class="who">${PROFILES.map((p,i)=>`<button type="button" data-p="${p.id}" style="--c:${p.c};--i:${i}">${av(p)}<b>${p.name}</b><small>${p.kid?'Profil enfant':'Profil adulte'}</small></button>`).join('')}</div>`);gc.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const w=gc.querySelector('.who');if(reduce||w.classList.contains('pick'))return askPin(b.dataset.p);w.classList.add('pick');b.classList.add('sel');setTimeout(()=>askPin(b.dataset.p),480)})}
+function showGate(){me=null;view.id=null;try{sessionStorage.removeItem(SK)}catch(e){}closeDlg();document.body.classList.add('locked');$('main').inert=true;gate.classList.remove('hide');$('#grid').innerHTML='';resetForm();picker()}
+function setPin(id,first){const p=prof(id);
+ swap(`<p class="kick">Première connexion de ${p.name}</p>${av(p)}<h2>${first?'Confirme ton code':'Choisis ton code secret'}</h2><p class="gsub" id="gs">${first?'Tape-le une deuxième fois.':'4 chiffres faciles à retenir, et à garder pour toi.'}</p><div id="pad"></div><div class="glinks">${first?'<button class="link" id="gRe">Recommencer</button>':''}<button class="link" id="gBack">Changer de profil</button></div>`);
+ setGatePad(pad($('#pad'),async v=>{if(!first)return setPin(id,v);if(v!==first){gatePad.error();$('#gs').textContent='Les deux codes ne sont pas pareils, on recommence.';setTimeout(()=>setPin(id,null),1100);return}gatePad.ok();S.profiles[id].pin=await hash(id,v);save();boom(innerWidth/2,innerHeight/2,120);setTimeout(()=>login(id,true),450)}));
+ $('#gBack').onclick=picker;const r=$('#gRe');if(r)r.onclick=()=>setPin(id,null)}
+function picker(){setGatePad(null);swap(`<p class="kick">Noël ${yr}</p><h2 class="big">Qui es-tu ?</h2><div class="who">${PROFILES.map((p,i)=>`<button type="button" data-p="${p.id}" style="--c:${p.c};--i:${i}">${av(p)}<b>${p.name}</b><small>${S.profiles[p.id].pin?(p.kid?'Profil enfant':'Profil adulte'):'Code à créer'}</small></button>`).join('')}</div>`);gc.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const w=gc.querySelector('.who');if(reduce||w.classList.contains('pick'))return askPin(b.dataset.p);w.classList.add('pick');b.classList.add('sel');setTimeout(()=>askPin(b.dataset.p),480)})}
 function lockTick(){const t=()=>{const g=$('#gs');if(!g)return;const s=Math.ceil((lockUntil-Date.now())/1000);if(s>0){g.textContent=`Trop d'essais. Attends ${s} s.`;setTimeout(t,500)}else g.textContent='Tape ton code secret.'};t()}
-function askPin(id){const p=prof(id);swap(`${av(p)}<h2>Bonjour ${p.name} !</h2><p class="gsub" id="gs">Tape ton code secret.</p><div id="pad"></div><div class="glinks"><button class="link" id="gBack">Changer de profil</button>${p.kid?'<span>Code oublié ? Seule une remise à zéro complète, depuis le profil de Maman, permet de recommencer.</span>':'<button class="link" id="gForgot">Code oublié ?</button>'}</div>`);
+function askPin(id){const p=prof(id);if(!S.profiles[id].pin)return setPin(id,null);swap(`${av(p)}<h2>Bonjour ${p.name} !</h2><p class="gsub" id="gs">Tape ton code secret.</p><div id="pad"></div><div class="glinks"><button class="link" id="gBack">Changer de profil</button>${p.kid?'<span>Code oublié ? Seule une remise à zéro complète, depuis le profil de Maman, permet de recommencer.</span>':'<button class="link" id="gForgot">Code oublié ?</button>'}</div>`);
  setGatePad(pad($('#pad'),async v=>{if(Date.now()<lockUntil){gatePad.error();return}if(await hash(id,v)===S.profiles[id].pin){fails=0;gatePad.ok();setTimeout(()=>login(id,true),380)}else{fails++;gatePad.error();if(fails>=5){fails=0;lockUntil=Date.now()+30000;lockTick()}else $('#gs').textContent=`Code incorrect. Encore ${5-fails} essai${5-fails>1?'s':''}.`}}));
  if(Date.now()<lockUntil)lockTick();
  $('#gBack').onclick=picker;
- const f=$('#gForgot');if(f)f.onclick=async()=>{const r=await ask({title:'Code de Maman oublié',text:'Les codes ne peuvent pas être retrouvés. Tu peux tout remettre à zéro : les trois codes et les trois listes seront effacés. Écris EFFACER pour confirmer.',input:'',ok:'Tout effacer',danger:true});if(r===null)return;if(r.toUpperCase()!=='EFFACER'){toast('Rien n’a été effacé');return}const keep={sound:S.sound,snow:S.snow};S=Object.assign(fresh0(),keep);save();toast('Tout a été remis à zéro');setupStep(0,null)}}
+ const f=$('#gForgot');if(f)f.onclick=async()=>{const r=await ask({title:'Code de Maman oublié',text:'Les codes ne peuvent pas être retrouvés. Tu peux tout remettre à zéro : les trois codes et les trois listes seront effacés. Écris EFFACER pour confirmer.',input:'',ok:'Tout effacer',danger:true});if(r===null)return;if(r.toUpperCase()!=='EFFACER'){toast('Rien n’a été effacé');return}const keep={sound:S.sound,snow:S.snow};S=Object.assign(fresh0(),keep);save();toast('Tout a été remis à zéro');picker()}}
 function login(id,anim){me=id;view.id=id;view.cat='all';view.q='';$('#q').value='';try{sessionStorage.setItem(SK,id)}catch(e){}setGatePad(null);gate.classList.add('hide');document.body.classList.remove('locked');$('main').inert=false;resetForm();renderAll();scrollTo({top:0,behavior:'auto'});if(anim){bells();toast(`Bonjour ${prof(id).name} !`)}}
 
 /* ---------- profile menu ---------- */
@@ -678,7 +676,7 @@ const sizeAll=()=>{snowSize();fxSize();garland()};
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(sizeAll,150)});
 sizeAll();snow();cd();setInterval(cd,1000);syncToggles();
 let who=null;try{who=sessionStorage.getItem(SK)}catch(e){}
-if(who&&prof(who)&&!needSetup())login(who,false);else showGate();
+if(who&&prof(who)&&S.profiles[who].pin)login(who,false);else showGate();
 }
 </script>
 </body>
