@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: liste-de-noel
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: ./
