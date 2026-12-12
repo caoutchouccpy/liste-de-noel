@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La liste de Noël a déménagé</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,800&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#0c2a1f;color:#fbf4e6;font:16px/1.55 Outfit,system-ui,sans-serif}
+main{width:min(520px,100%);display:grid;gap:16px;text-align:center;animation:in .8s cubic-bezier(.22,1,.36,1)}
+@keyframes in{from{opacity:0;transform:translateY(20px)}}
+h1{font:italic 800 clamp(34px,7vw,46px)/1.05 Fraunces,Georgia,serif;margin:0}
+p{margin:0;color:#b7c9bd}
+.box{background:#143f2f;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:18px;display:grid;gap:12px;text-align:left}
+.box b{font-size:18px;color:#fbf4e6}
+input{font:inherit;font-size:20px;letter-spacing:.4em;text-align:center;color:#fbf4e6;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.2);border-radius:12px;min-height:48px;width:100%}
+input:focus{outline:none;border-color:#f6c453}
+.btn{display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:0 20px;border-radius:999px;border:0;background:#e0303f;color:#fff;font:600 16px Outfit,sans-serif;text-decoration:none;cursor:pointer}
+.btn.gold{background:#f6c453;color:#241a00}
+.msg{font-weight:600;color:#f6c453}
+</style>
+</head>
+<body>
+<main id="m">
+ <h1>La liste de Noël a déménagé</h1>
+ <p>Elle est maintenant partagée entre tous les téléphones de la famille.</p>
+ <div id="list"></div>
+ <a class="btn gold" id="go" href="https://liste-de-noel-app.onrender.com/">Aller sur la nouvelle liste</a>
+</main>
+<script>
+{
+const NEW='https://liste-de-noel-app.onrender.com';
+const NAMES={youssef:'Youssef',sarra:'Sarra',maman:'Maman'};
+let data=null;try{data=JSON.parse(localStorage.getItem('noel-familles-v2'))}catch(e){}
+const left=data&&data.profiles?Object.keys(NAMES).filter(id=>(data.profiles[id]?.items||[]).length&&!data.profiles[id].sent):[];
+const list=document.getElementById('list');
+if(!left.length){location.replace(NEW)}
+else{
+ list.innerHTML='<p style="margin-bottom:12px">Des souhaits sont encore enregistrés sur ce téléphone. Envoie-les sur la nouvelle liste avec ton code (si tu n’as pas encore de code là-bas, celui-ci deviendra ton code).</p>'+left.map(id=>`<div class="box" data-id="${id}"><b>Liste de ${NAMES[id]} : ${data.profiles[id].items.length} souhait${data.profiles[id].items.length>1?'s':''}</b><input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Code" aria-label="Code de ${NAMES[id]}"><button class="btn" type="button">Envoyer la liste de ${NAMES[id]}</button><p class="msg" aria-live="polite"></p></div>`).join('');
+ list.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const box=b.closest('.box'),id=box.dataset.id,pin=box.querySelector('input').value.trim(),msg=box.querySelector('.msg');
+  if(!/^\d{4}$/.test(pin)){msg.textContent='Tape tes 4 chiffres.';return}
+  b.disabled=true;msg.textContent='Envoi en cours… (le serveur peut mettre jusqu’à une minute à se réveiller)';
+  try{const r=await fetch(NEW+'/api/import',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,pin,items:data.profiles[id].items})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Envoi impossible');
+   msg.textContent=`C’est fait : ${j.added} souhait${j.added>1?'s':''} ajouté${j.added>1?'s':''}.`;data.profiles[id].sent=true;try{localStorage.setItem('noel-familles-v2',JSON.stringify(data))}catch(e){}b.remove();box.querySelector('input').remove()}
+  catch(err){msg.textContent=err.message==='Failed to fetch'?'Connexion impossible, réessaie.':err.message;b.disabled=false}});
+}
+}
+</script>
+</body>
+</html>
