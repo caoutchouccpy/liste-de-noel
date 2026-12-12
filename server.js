@@ -144,7 +144,7 @@ async function handle(req, res) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
       return res.end(m === 'HEAD' ? '' : fs.readFileSync(PAGE));
     }
-    if (p === '/healthz') return send(res, 200, { ok: true });
+    if (p === '/healthz') return send(res, 200, { ok: true, storage: pool ? 'postgres' : 'file' });
     res.writeHead(302, { location: '/' }); return res.end();
   }
 
