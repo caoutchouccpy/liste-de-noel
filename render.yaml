@@ -1,6 +1,20 @@
 services:
   - type: web
-    name: liste-de-noel
-    runtime: static
-    buildCommand: ""
-    staticPublishPath: ./
+    name: liste-de-noel-app
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: liste-de-noel-db
+          property: connectionString
+      - key: SECRET
+        generateValue: true
+      - key: ADMIN_KEY
+        generateValue: true
+databases:
+  - name: liste-de-noel-db
+    plan: free
